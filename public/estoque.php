@@ -27,11 +27,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($acaoForm === 'salvar_funilpro') {
         $webhookUrl = trim((string) ($_POST['webhook_url'] ?? ''));
         $apiToken = trim((string) ($_POST['api_token'] ?? ''));
+        $whatsappLoja = preg_replace('/\D+/', '', (string) ($_POST['whatsapp_loja'] ?? '')) ?? '';
 
         if ($webhookUrl !== '' && !filter_var($webhookUrl, FILTER_VALIDATE_URL)) {
             definirFlash('error', 'Informe uma URL de webhook válida (ex.: https://...).');
+        } elseif ($whatsappLoja !== '' && (strlen($whatsappLoja) < 10 || strlen($whatsappLoja) > 13)) {
+            definirFlash('error', 'Informe o WhatsApp da loja com DDD (ex.: 11991234567).');
         } else {
-            salvarConfigFunilPro($pdo, $webhookUrl, $apiToken);
+            salvarConfigFunilPro($pdo, $webhookUrl, $apiToken, $whatsappLoja);
             definirFlash('success', 'Configuração de sincronização com o FunilPro salva.');
         }
     }
@@ -325,6 +328,22 @@ $tokenCsrf = csrfToken();
                         placeholder="Deixe vazio para acesso aberto"
                         value="<?= e($configFunilPro['api_token']) ?>"
                     >
+                </div>
+
+                <div class="field">
+                    <label for="whatsapp_loja">WhatsApp da loja (usado na página pública, opcional)</label>
+                    <input
+                        type="tel"
+                        id="whatsapp_loja"
+                        name="whatsapp_loja"
+                        class="input"
+                        placeholder="11991234567"
+                        maxlength="20"
+                        value="<?= e($configFunilPro['whatsapp_loja']) ?>"
+                    >
+                    <span class="text-muted" style="font-size: 0.85rem;">
+                        Se preenchido, o botão “Avisar a loja no WhatsApp” já abre a conversa com esse número.
+                    </span>
                 </div>
 
                 <div class="filter-actions">

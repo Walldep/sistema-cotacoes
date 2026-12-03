@@ -43,6 +43,8 @@ https://SEU-DOMINIO.up.railway.app/solicitar.php
 
 No FunilPro, use um **botão** ou **redirecionamento** para essa URL. O cliente informa nome, WhatsApp, veículo e peça; a cotação nasce em `cotando` e o cliente já vê código, valor estimado e link de acompanhamento.
 
+Ao criar, a página mostra o botão **“Avisar a loja no WhatsApp”**. Preencha o **WhatsApp da loja** no painel do Sistema 2 (só dígitos com DDD, ex.: `11991234567`) para o botão abrir a conversa com o número certo e a mensagem já pronta com o código e o link da cotação. Sem esse campo, o botão abre o seletor de contatos do WhatsApp.
+
 Aceita pré-preenchimento por query string (útil para o fluxo do WhatsApp mandar o link já com os dados):
 
 ```

@@ -98,11 +98,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tokenCsrf = csrfToken();
 
 $linkWhatsApp = null;
+$whatsappLoja = null;
 if ($sucesso !== null) {
+    $configLoja = obterConfigFunilPro($pdo);
+    $numeroLoja = preg_replace('/\D+/', '', $configLoja['whatsapp_loja']) ?? '';
+    if (strlen($numeroLoja) >= 10 && strlen($numeroLoja) <= 11) {
+        // Números brasileiros precisam do DDI 55 para o link wa.me.
+        $numeroLoja = '55' . $numeroLoja;
+    }
+
     $mensagemWhats = 'Olá! Registrei a solicitação ' . $sucesso['codigo']
         . ' no valor de ' . $sucesso['valor_total_formatado']
         . '. Acompanhe aqui: ' . $sucesso['url'];
-    $linkWhatsApp = 'https://wa.me/?text=' . rawurlencode($mensagemWhats);
+    $linkWhatsApp = 'https://wa.me/' . ($numeroLoja !== '' ? $numeroLoja : '') . '?text=' . rawurlencode($mensagemWhats);
+    $whatsappLoja = $numeroLoja !== '';
 }
 ?>
 <!DOCTYPE html>
@@ -150,7 +159,7 @@ if ($sucesso !== null) {
 
                 <div class="solicitar-actions">
                     <a class="btn btn-primary" href="<?= e($sucesso['url']) ?>">Acompanhar cotação</a>
-                    <a class="btn btn-secondary" href="<?= e($linkWhatsApp) ?>" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+                    <a class="btn btn-secondary" href="<?= e($linkWhatsApp) ?>" target="_blank" rel="noopener"><?= $whatsappLoja ? 'Avisar a loja no WhatsApp' : 'Enviar no WhatsApp' ?></a>
                     <a class="btn btn-secondary" href="solicitar.php">Nova solicitação</a>
                 </div>
             <?php else: ?>
