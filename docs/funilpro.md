@@ -53,6 +53,8 @@ Aceita pré-preenchimento por query string (útil para o fluxo do WhatsApp manda
 
 O link também aparece no painel do Sistema 2, na seção **Sincronização FunilPro**.
 
+> **Use em aba nova, não em iframe.** A página usa sessão/CSRF para proteger o formulário; dentro de um iframe de outro domínio o navegador pode bloquear o cookie e o envio falha com “Sessão expirada”. No FunilPro, escolha abrir o botão em nova aba (ou redirecionar a página inteira).
+
 ## Passo 1 — a página cria a cotação
 
 No bloco de envio do formulário da página (ou ação "requisição HTTP" do FunilPro, se existir), envie `POST` JSON:
