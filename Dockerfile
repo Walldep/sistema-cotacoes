@@ -1,10 +1,10 @@
 # PHP 8.5 + Apache, servindo apenas a pasta public/
 FROM php:8.5-apache
 
-# Extensão necessária para o SQLite (PDO) — precisa dos headers do SQLite
+# Extensões necessárias: SQLite (PDO) e cURL (webhooks de saída)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libsqlite3-dev \
-    && docker-php-ext-install pdo_sqlite \
+    && apt-get install -y --no-install-recommends libsqlite3-dev libcurl4-openssl-dev \
+    && docker-php-ext-install pdo_sqlite curl \
     && rm -rf /var/lib/apt/lists/*
 
 # O Apache passa a usar public/ como DocumentRoot (index.php, cotacao.php, estoque.php, api/)

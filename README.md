@@ -31,6 +31,7 @@ A imagem usa `php:8.5-apache` com DocumentRoot em `public/` e mantém o SQLite e
 1. Crie um **Volume** no serviço do Railway montado em `/data`.
 2. Variáveis de ambiente:
    - `DB_PATH=/data/cotacoes.sqlite` (padrão da imagem; pode apontar para `/data` e o arquivo é criado lá dentro).
+   - `APP_URL=https://SEU-DOMINIO.up.railway.app` (usada nos links devolvidos pela API do FunilPro).
    - `PORT` é definida automaticamente pelo Railway.
 3. Deploy: o Railway detecta o `Dockerfile` na raiz do repositório. O `schema.sql` permanece na imagem (é lido a cada conexão para criar as tabelas ausentes), enquanto `cotacoes.sqlite` fica no volume e sobrevive a novos deploys.
 
@@ -42,3 +43,7 @@ docker run --rm -p 8080:8080 -v "$PWD/dados:/data" sistema-cotacoes
 ```
 
 O arquivo `database/cotacoes.sqlite` local **não** entra na imagem nem no Git (veja `.dockerignore` e `.gitignore`).
+
+## Integração FunilPro (página + WhatsApp)
+
+Guia passo a passo em [`docs/funilpro.md`](docs/funilpro.md): criação da cotação a partir da página, aprovação pelo WhatsApp com baixa automática de estoque, webhook de saída e tratamento de erros. A API fica em `/api/funilpro.php` e o painel de configuração em `/estoque.php`.

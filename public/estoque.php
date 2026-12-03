@@ -58,10 +58,8 @@ $movimentacoes = listarMovimentacoesRecentes($pdo, 20);
 $configFunilPro = obterConfigFunilPro($pdo);
 $logsIntegracao = listarLogsIntegracao($pdo, 12);
 
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$host = $_SERVER['HTTP_HOST'] ?? 'localhost:8000';
-$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/estoque.php')), '/');
-$endpointFunilPro = $scheme . '://' . $host . ($basePath !== '' ? $basePath : '') . '/api/funilpro.php';
+// Usa APP_URL quando definida e respeita o proxy HTTPS do Railway.
+$endpointFunilPro = obterUrlBasePublica() . '/api/funilpro.php';
 
 $flash = consumirFlash();
 $tokenCsrf = csrfToken();

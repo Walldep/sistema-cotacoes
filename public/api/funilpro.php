@@ -9,6 +9,9 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-FunilPro-Token');
 
+// A API sempre devolve JSON puro: avisos do PHP não podem quebrar o corpo da resposta.
+ini_set('display_errors', '0');
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
@@ -159,6 +162,7 @@ try {
                 'status_label' => labelStatus($novoStatus),
                 'itens_baixados' => $resultado['itens_baixados'],
                 'alertas_estoque_baixo' => $resultado['alertas_estoque_baixo'],
+                'url' => obterUrlBasePublica() . '/cotacao.php?id=' . $cotacaoId,
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -356,6 +360,7 @@ try {
             'status_label' => labelStatus($statusInicial),
             'valor_total' => round($valorTotal, 2),
             'alertas_estoque_baixo' => $resultadoStatus['alertas_estoque_baixo'] ?? [],
+            'url' => obterUrlBasePublica() . '/cotacao.php?id=' . $cotacaoId,
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

@@ -207,8 +207,15 @@ function enviarPostJson(string $url, array $payload, array $headers): array
     ]);
 
     $resposta = @file_get_contents($url, false, $contexto);
+
+    if (function_exists('http_get_last_response_headers')) {
+        $cabecalhos = http_get_last_response_headers() ?? [];
+    } else {
+        $cabecalhos = $http_response_header ?? [];
+    }
+
     $statusHttp = null;
-    if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
+    if (isset($cabecalhos[0]) && preg_match('/\s(\d{3})\s/', (string) $cabecalhos[0], $m)) {
         $statusHttp = (int) $m[1];
     }
 
@@ -239,4 +246,32 @@ function normalizarStatusExterno(string $status): string
     ];
 
     return $mapa[$chave] ?? $chave;
+}
+
+/**
+ * URL pública do sistema (usada nos links devolvidos à página/fluxo do FunilPro).
+ * Respeita APP_URL quando definida (ex.: https://sistema-cotacoes.up.railway.app).
+ */
+function obterUrlBasePublica(): string
+{
+    $configurada = getenv('APP_URL');
+    if (is_string($configurada) && trim($configurada) !== '') {
+        return rtrim(trim($configurada), '/');
+    }
+
+    $esquema = 'http';
+    $protoEncaminhado = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $protoEncaminhado === 'https') {
+        $esquema = 'https';
+    }
+
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/api/funilpro.php'));
+    $base = preg_replace('#/[^/]+$#', '', $script);
+    if (preg_match('#/api/funilpro\.php$#i', $script)) {
+        $base = preg_replace('#/api$#i', '', (string) $base);
+    }
+    $base = rtrim((string) $base, '/');
+
+    return $esquema . '://' . $host . $base;
 }
