@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmar pedido</title>
+<style>
+  :root {
+    --bg: #0b141a;
+    --card: #111b21;
+    --linha: #25343d;
+    --texto: #e9edef;
+    --suave: #8696a0;
+    --verde: #00a884;
+    --verde-escuro: #008069;
+    --erro: #f15c6d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    overflow-y: auto;
+  }
+  .wrap { width: 100%; max-width: 480px; padding: 18px 16px 28px; }
+  .topo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--verde-escuro); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex: 0 0 auto;
+  }
+  .topo strong { display: block; font-size: 15px; }
+  .topo span { display: block; font-size: 12px; color: var(--verde); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--linha);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  h1 { font-size: 20px; line-height: 1.25; margin: 0 0 6px; }
+  .sub { color: var(--suave); font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .resumo {
+    border: 1px solid var(--linha);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .resumo dl { display: grid; grid-template-columns: 88px 1fr; gap: 2px 8px; margin: 0; }
+  .resumo dt { color: var(--suave); }
+  .resumo dd { margin: 0; overflow-wrap: anywhere; }
+  .campo { display: block; margin-bottom: 12px; }
+  .campo span { display: block; font-size: 12.5px; color: var(--suave); margin-bottom: 5px; }
+  .campo input {
+    width: 100%;
+    background: #202c33;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: var(--texto);
+    font-size: 16px;
+    padding: 12px;
+    outline: none;
+  }
+  .campo input:focus { border-color: var(--verde); }
+  .btn {
+    width: 100%;
+    border: 0;
+    border-radius: 9px;
+    background: var(--verde);
+    color: #07221c;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 14px;
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn-sec {
+    display: block;
+    width: 100%;
+    text-align: center;
+    border: 1px solid var(--linha);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--texto);
+    font-size: 15px;
+    padding: 13px;
+    margin-top: 10px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .link {
+    display: block;
+    width: 100%;
+    background: none;
+    border: 0;
+    color: var(--suave);
+    font-size: 13px;
+    padding: 14px 0 0;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .erro {
+    color: var(--erro);
+    font-size: 13.5px;
+    line-height: 1.45;
+    margin: 10px 0 0;
+  }
+  .check {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: rgba(0, 168, 132, .16);
+    color: var(--verde);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 14px;
+  }
+  .centro { text-align: center; }
+  .codigo {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--verde);
+    margin: 4px 0 6px;
+  }
+  .valor { color: var(--suave); font-size: 14px; margin: 0 0 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topo">
+    <div class="avatar">🔧</div>
+    <div>
+      <strong>AutoPeças Rápido</strong>
+      <span>Pedido de cotação</span>
+    </div>
+  </div>
+
+  <section id="card-form" class="card">
+    <h1>Falta só confirmar</h1>
+    <p class="sub">Confira o resumo, informe seu nome e registre o pedido. Nossa equipe responde pelo WhatsApp.</p>
+
+    <div class="resumo" id="resumo" aria-label="Resumo do pedido"></div>
+
+    <form id="form" novalidate>
+      <label class="campo">
+        <span>Seu nome *</span>
+        <input id="nome" name="nome" type="text" autocomplete="name" maxlength="120" placeholder="Ex.: Maria Oliveira" required>
+      </label>
+      <label class="campo">
+        <span>Seu WhatsApp *</span>
+        <input id="fone" name="fone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 91234-5678" required>
+      </label>
+
+      <button id="btn-enviar" class="btn" type="submit">Registrar pedido</button>
+      <p id="erro" class="erro" role="alert" hidden></p>
+    </form>
+
+    <button id="pular" class="link" type="button">Prefiro enviar direto pelo WhatsApp</button>
+  </section>
+
+  <section id="card-ok" class="card centro" hidden>
+    <div class="check">✓</div>
+    <h1>Pedido registrado!</h1>
+    <p class="sub">Guarde o código abaixo. Ele também vai na mensagem do WhatsApp.</p>
+    <div class="codigo" id="ok-codigo"></div>
+    <p class="valor" id="ok-valor"></p>
+    <a class="btn-sec" id="ok-link" href="#" target="_blank" rel="noopener">Acompanhar cotação</a>
+    <button class="btn" id="ok-whatsapp" type="button" style="margin-top:10px;">Enviar no WhatsApp</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ──────────────────────────────────────────────────────────────
+     CONFIGURAÇÃO — ajuste apenas o número da loja (com DDI 55).
+     ────────────────────────────────────────────────────────────── */
+  var CONFIG = {
+    api: 'https://sistema-cotacoes-production.up.railway.app/api/funilpro.php',
+    site: 'https://sistema-cotacoes-production.up.railway.app',
+    funilId: 'X8I9rI',
+    lojaWhatsApp: '5511999999999'
+  };
+
+  var KEY_RESPOSTAS = 'fp_answers_' + CONFIG.funilId;
+  var KEY_PEDIDO = 'fp_pedido_' + CONFIG.funilId;
+
+  var el = {
+    cardForm: document.getElementById('card-form'),
+    cardOk: document.getElementById('card-ok'),
+    resumo: document.getElementById('resumo'),
+    form: document.getElementById('form'),
+    nome: document.getElementById('nome'),
+    fone: document.getElementById('fone'),
+    btn: document.getElementById('btn-enviar'),
+    erro: document.getElementById('erro'),
+    okCodigo: document.getElementById('ok-codigo'),
+    okValor: document.getElementById('ok-valor'),
+    okLink: document.getElementById('ok-link'),
+    okWhats: document.getElementById('ok-whatsapp'),
+    pular: document.getElementById('pular')
+  };
+
+  function semAcento(texto) {
+    return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  function normalizar(texto) {
+    return semAcento(texto).replace(/^[^a-z0-9]+/, '').replace(/\s+/g, ' ').trim();
+  }
+
+  var OPCOES = {
+    urgencia: ['preciso hoje', 'pode ser esta semana'],
+    entrega: ['retirar na loja', 'entregar no endereco'],
+    origem: ['original', 'paralela', 'tanto faz'],
+    categoria: ['freios', 'suspensao', 'motor', 'eletrica', 'filtros', 'enviar foto da peca/placa']
+  };
+
+  function lerRespostas() {
+    try {
+      var lista = JSON.parse(localStorage.getItem(KEY_RESPOSTAS) || '[]');
+      return Array.isArray(lista) ? lista.map(function (v) { return String(v == null ? '' : v).trim(); }).filter(Boolean) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /* As respostas do FunilPro são uma lista na ordem das perguntas. A leitura
+     é ancorada nas opções conhecidas do fim do fluxo, então funciona mesmo
+     quando o cliente usa "Corrigir informações" ou já respondeu antes. */
+  function interpretar(respostas) {
+    var arr = respostas.slice();
+    while (arr.length && /^(sim,?\s*enviar|corrigir)/.test(normalizar(arr[arr.length - 1]))) {
+      arr.pop();
+    }
+
+    function ultimoIndice(lista) {
+      for (var i = arr.length - 1; i >= 0; i--) {
+        var v = normalizar(arr[i]);
+        for (var j = 0; j < lista.length; j++) {
+          if (v === lista[j] || v.indexOf(lista[j]) === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function anteriorA(fim, lista) {
+      for (var i = fim - 1; i >= 0; i--) {
+        for (var j = 0; j < lista.length; j++) {
+          if (normalizar(arr[i]) === lista[j]) return i;
+        }
+      }
+      return -1;
+    }
+
+    var iUrg = ultimoIndice(OPCOES.urgencia);
+    var iEnt = iUrg > 0 ? anteriorA(iUrg, OPCOES.entrega) : -1;
+    var iOri = iEnt > 0 ? anteriorA(iEnt, OPCOES.origem) : -1;
+    var iCat = iOri > 0 ? anteriorA(iOri, OPCOES.categoria) : -1;
+
+    var dados = {
+      marca: '', modelo: '', ano: '', motor: '',
+      categoria: '', descricao: '',
+      origem: '', entrega: '', urgencia: ''
+    };
+
+    if (iCat >= 0) {
+      dados.categoria = arr[iCat];
+      var inicio = Math.max(0, iCat - 4);
+      var livres = arr.slice(inicio, iCat);
+      dados.marca = livres[0] || '';
+      dados.modelo = livres[1] || '';
+      dados.ano = livres[2] || '';
+      dados.motor = livres[3] || '';
+      if (iOri > iCat) {
+        dados.descricao = arr.slice(iCat + 1, iOri).join(' ');
+      }
+    }
+
+    dados.origem = iOri >= 0 ? arr[iOri] : '';
+    dados.entrega = iEnt >= 0 ? arr[iEnt] : '';
+    dados.urgencia = iUrg >= 0 ? arr[iUrg] : '';
+
+    return dados;
+  }
+
+  var dados = interpretar(lerRespostas());
+
+  function montarResumo() {
+    el.resumo.innerHTML = '';
+    var veiculo = [dados.marca, dados.modelo, dados.ano, dados.motor].filter(Boolean).join(' ');
+    var peca = [dados.categoria.replace(/^[^\wÀ-ÿ]+/u, ''), dados.descricao].filter(Boolean).join(' — ');
+
+    var conteudo = document.createElement('dl');
+    el.resumo.appendChild(conteudo);
+
+    function item(rotulo, valor) {
+      if (!valor) return;
+      var dt = document.createElement('dt');
+      dt.textContent = rotulo;
+      var dd = document.createElement('dd');
+      dd.textContent = valor;
+      conteudo.appendChild(dt);
+      conteudo.appendChild(dd);
+    }
+
+    item('Veículo', veiculo || 'Não informado');
+    item('Peça', peca || 'Peça solicitada pelo WhatsApp');
+    item('Preferência', dados.origem);
+    item('Entrega', dados.entrega);
+    item('Urgência', dados.urgencia);
+  }
+
+  function montarMensagem(codigo, url) {
+    var veiculo = [dados.marca, dados.modelo, dados.ano, dados.motor].filter(Boolean).join(' ');
+    var peca = [dados.categoria.replace(/^[^\wÀ-ÿ]+/u, ''), dados.descricao].filter(Boolean).join(' — ');
+    var linhas = ['*Pedido ' + (codigo || '') + '*'];
+    if (veiculo) linhas.push('• Veículo: ' + veiculo);
+    if (peca) linhas.push('• Peça: ' + peca);
+    if (dados.origem) linhas.push('• Preferência: ' + dados.origem);
+    if (dados.entrega) linhas.push('• Entrega: ' + dados.entrega);
+    if (dados.urgencia) linhas.push('• Urgência: ' + dados.urgencia);
+    if (url) linhas.push('Acompanhe: ' + url);
+    return linhas.join('\n');
+  }
+
+  function abrirWhatsApp(codigo, url) {
+    var texto = encodeURIComponent(montarMensagem(codigo, url));
+    var link = 'https://wa.me/' + CONFIG.lojaWhatsApp + '?text=' + texto;
+    try {
+      window.open(link, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      window.location.href = link;
+    }
+  }
+
+  function mostrarErro(mensagem) {
+    el.erro.textContent = mensagem;
+    el.erro.hidden = false;
+  }
+
+  function limparErro() {
+    el.erro.hidden = true;
+    el.erro.textContent = '';
+  }
+
+  function salvarPedido(pedido) {
+    try {
+      sessionStorage.setItem(KEY_PEDIDO, JSON.stringify(pedido));
+    } catch (e) {}
+  }
+
+  function lerPedido() {
+    try {
+      var bruto = sessionStorage.getItem(KEY_PEDIDO);
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function mostrarSucesso(pedido) {
+    el.cardForm.hidden = true;
+    el.cardOk.hidden = false;
+    el.okCodigo.textContent = pedido.codigo || '';
+    el.okValor.textContent = pedido.valor > 0
+      ? 'Valor estimado: R$ ' + pedido.valor.toFixed(2).replace('.', ',')
+      : 'Nossa equipe vai confirmar o valor pelo WhatsApp.';
+    el.okLink.href = pedido.url || CONFIG.site;
+    el.okWhats.onclick = function () { abrirWhatsApp(pedido.codigo, pedido.url); };
+    try {
+      localStorage.removeItem(KEY_RESPOSTAS);
+    } catch (e) {}
+  }
+
+  function somenteDigitos(valor) {
+    return String(valor || '').replace(/\D+/g, '');
+  }
+
+  el.form.addEventListener('submit', function (evento) {
+    evento.preventDefault();
+    limparErro();
+
+    var nome = el.nome.value.trim();
+    var fone = el.fone.value.trim();
+    var digitos = somenteDigitos(fone);
+
+    if (nome.length < 2) {
+      mostrarErro('Informe seu nome para registrar o pedido.');
+      el.nome.focus();
+      return;
+    }
+    if (digitos.length < 10 || digitos.length > 13) {
+      mostrarErro('Informe um WhatsApp válido com DDD.');
+      el.fone.focus();
+      return;
+    }
+
+    var veiculo = [dados.marca, dados.modelo, dados.ano, dados.motor].filter(Boolean).join(' ');
+    var peca = [dados.categoria.replace(/^[^\wÀ-ÿ]+/u, ''), dados.descricao].filter(Boolean).join(' — ');
+
+    var observacoes = ['Pedido recebido pelo fluxo de WhatsApp do FunilPro.'];
+    if (veiculo) observacoes.push('Veículo: ' + veiculo);
+    if (dados.motor) observacoes.push('Motorização: ' + dados.motor);
+    if (dados.origem) observacoes.push('Preferência: ' + dados.origem);
+    if (dados.entrega) observacoes.push('Entrega: ' + dados.entrega);
+    if (dados.urgencia) observacoes.push('Urgência: ' + dados.urgencia);
+
+    var payload = {
+      cliente: { nome: nome, telefone: fone },
+      veiculo: {
+        marca: dados.marca || 'Não informado',
+        modelo: dados.modelo || 'Veículo do cliente',
+        ano: parseInt(dados.ano, 10) || 0
+      },
+      itens: [{
+        descricao: peca || 'Peça solicitada pelo WhatsApp',
+        quantidade: 1
+      }],
+      observacoes: observacoes.join('\n'),
+      status: 'cotando'
+    };
+
+    el.btn.disabled = true;
+    el.btn.textContent = 'Registrando...';
+
+    fetch(CONFIG.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (resposta) {
+      return resposta.json().catch(function () { return {}; }).then(function (corpo) {
+        return { ok: resposta.ok, corpo: corpo };
+      });
+    }).then(function (resultado) {
+      if (!resultado.ok || !resultado.corpo || !resultado.corpo.ok) {
+        throw new Error((resultado.corpo && resultado.corpo.erro) || 'Não foi possível registrar o pedido.');
+      }
+
+      var pedido = {
+        codigo: resultado.corpo.codigo || '',
+        url: resultado.corpo.url || '',
+        valor: Number(resultado.corpo.valor_total) || 0
+      };
+
+      salvarPedido(pedido);
+      mostrarSucesso(pedido);
+    }).catch(function (falha) {
+      el.btn.disabled = false;
+      el.btn.textContent = 'Registrar pedido';
+      mostrarErro((falha && falha.message ? falha.message : 'Falha de conexão.') + ' Você também pode enviar direto pelo WhatsApp.');
+    });
+  });
+
+  el.pular.addEventListener('click', function () {
+    abrirWhatsApp('', '');
+  });
+
+  montarResumo();
+
+  var pedidoAnterior = lerPedido();
+  if (pedidoAnterior && pedidoAnterior.codigo) {
+    mostrarSucesso(pedidoAnterior);
+  }
+})();
+</script>
+</body>
+</html>

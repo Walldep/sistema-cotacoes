@@ -49,3 +49,5 @@ O arquivo `database/cotacoes.sqlite` local **não** entra na imagem nem no Git (
 ## Integração FunilPro (página + WhatsApp)
 
 Guia passo a passo em [`docs/funilpro.md`](docs/funilpro.md): criação da cotação a partir da página, aprovação pelo WhatsApp com baixa automática de estoque, webhook de saída e tratamento de erros. A API fica em `/api/funilpro.php` e o painel de configuração em `/estoque.php`.
+
+Para os pedidos do fluxo de WhatsApp caírem automaticamente no Sistema 1, cole o formulário de [`docs/funilpro-pedido.html`](docs/funilpro-pedido.html) em um nó **HTML** no fim do fluxo do FunilPro — ele lê as respostas, cria a cotação e devolve código + link.

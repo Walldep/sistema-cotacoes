@@ -150,6 +150,33 @@ Se o editor do fluxo não tiver um bloco de requisição HTTP, use uma ponte:
 - **n8n / Make / Zapier**: webhook do FunilPro → nó HTTP Request → nossa API (guarde o token no nó).
 - **WhatsApp Cloud API**: em vez do FunilPro, aponte o webhook da Meta para um endpoint nosso (`/api/whatsapp.php`, a implementar) que conversa com o cliente e chama a API internamente.
 
+## Pedido automático direto do fluxo do WhatsApp (nó HTML)
+
+O fluxo `funil-wpp.php` guarda as respostas no navegador (`localStorage`) e as envia como **mensagem de WhatsApp** — ele não tem webhook. Para o pedido cair sozinho no Sistema 1, use um **nó HTML** no fim do fluxo com o formulário pronto de [`funilpro-pedido.html`](funilpro-pedido.html).
+
+Como funciona:
+
+1. O cliente responde marca, modelo, ano, motorização, peça, preferência, entrega e urgência.
+2. Ao confirmar, o nó HTML lê as respostas, mostra um resumo e pede **nome + WhatsApp**.
+3. Envia `POST /api/funilpro.php` → a cotação nasce no Sistema 1 com status `cotando`.
+4. Mostra o **código** e o link de acompanhamento.
+5. O botão “Enviar no WhatsApp” abre a conversa da loja com o resumo **já incluindo o código e o link**.
+
+### Passo a passo no editor do FunilPro
+
+1. Adicione um nó do tipo **HTML** (nome sugerido: “Confirmar pedido”).
+2. Cole todo o conteúdo de `docs/funilpro-pedido.html`.
+3. No início do `<script>`, ajuste:
+   - `lojaWhatsApp`: número da loja com DDI, só dígitos (ex.: `5511991234567`);
+   - `funilId`: o ID do funil (já vem `X8I9rI`).
+4. Ligue a opção **“✅ Sim, enviar agora!”** do nó de confirmação a esse nó HTML.
+5. Se mantiver o nó antigo **“Enviar para WhatsApp”** (Vendedor), corrija o número dele também — o valor de exemplo `11999999999` não existe.
+6. Teste no celular: finalize o fluxo, preencha nome/WhatsApp e confira se a cotação aparece no Sistema 1.
+
+> O parser lê as respostas ancorando nas opções conhecidas do fim do fluxo, então funciona mesmo se o cliente usar “Corrigir informações” ou já tiver respondido antes no mesmo aparelho. Se você mudar as perguntas ou as opções, ajuste as listas `OPCOES` no script.
+
+> A página roda em `funilpro.com.br` e chama a API em outro domínio: o CORS já está liberado no endpoint. O token pode ficar vazio (criação aberta); se preencher o token no painel, o nó HTML precisa enviá-lo no header — evite, pois ficaria visível no código da página.
+
 ## Passo 3 — webhook de saída (Sistema → FunilPro)
 
 Ao mudar qualquer status (inclusive aprovação/baixa), o sistema envia `POST` para a URL configurada no painel do Sistema 2, com o header `X-FunilPro-Token` (o mesmo token) e este corpo:
