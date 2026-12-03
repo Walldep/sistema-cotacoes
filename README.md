@@ -34,6 +34,7 @@ A imagem usa `php:8.5-apache` com DocumentRoot em `public/` e mantém o SQLite e
 2. Variáveis de ambiente:
    - `DB_PATH=/data/cotacoes.sqlite` (padrão da imagem; pode apontar para `/data` e o arquivo é criado lá dentro).
    - `APP_URL=https://SEU-DOMINIO.up.railway.app` (usada nos links devolvidos pela API do FunilPro).
+   - `FORCE_HTTPS=1` (padrão: `1`; `0`/`false`/`off` desativa. Em produção redireciona `http→https` (301) e envia `Strict-Transport-Security`; não se aplica a `localhost`, `127.0.0.1`, `*.test` e `*.local`).
    - `PORT` é definida automaticamente pelo Railway.
 3. Deploy: o Railway detecta o `Dockerfile` na raiz do repositório. O `schema.sql` permanece na imagem (é lido a cada conexão para criar as tabelas ausentes), enquanto `cotacoes.sqlite` fica no volume e sobrevive a novos deploys.
 

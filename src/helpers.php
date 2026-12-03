@@ -122,6 +122,50 @@ function iniciarSessao(): void
     }
 }
 
+/**
+ * Em produção, redireciona http→https (301) e envia HSTS. Não se aplica a localhost, 127.0.0.1,
+ * *.test e *.local (desenvolvimento) nem à CLI. Desative com FORCE_HTTPS=0/false/off.
+ */
+function forcarHttps(): void
+{
+    if (PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') {
+        return;
+    }
+
+    $desabilitado = strtolower(trim((string) (getenv('FORCE_HTTPS') ?: '')));
+    if (in_array($desabilitado, ['0', 'false', 'off', 'no'], true)) {
+        return;
+    }
+
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if ($host === '') {
+        return;
+    }
+
+    $hostSemPorta = strtolower((string) preg_replace('#:\d+$#', '', $host));
+    $local = in_array($hostSemPorta, ['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0'], true)
+        || str_ends_with($hostSemPorta, '.test')
+        || str_ends_with($hostSemPorta, '.local');
+    if ($local) {
+        return;
+    }
+
+    $protoEncaminhado = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $protoEncaminhado === 'https';
+
+    if (!$https) {
+        if (!headers_sent()) {
+            header('Location: https://' . $host . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains', true);
+        }
+        exit;
+    }
+
+    if (!headers_sent()) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains', true);
+    }
+}
+
 function csrfToken(): string
 {
     iniciarSessao();

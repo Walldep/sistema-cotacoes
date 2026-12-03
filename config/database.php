@@ -11,6 +11,9 @@ function obterConexao(): PDO
 {
     static $pdo = null;
 
+    // Em produção força HTTPS antes de qualquer saída.
+    forcarHttps();
+
     if ($pdo instanceof PDO) {
         return $pdo;
     }

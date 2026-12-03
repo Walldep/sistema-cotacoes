@@ -17,7 +17,8 @@ O Sistema de Cotações é o **backoffice**: a página/WhatsApp do FunilPro inic
 ## Requisitos
 
 1. **URL pública**: o FunilPro roda na nuvem e **não alcança** `http://sistema-cotacoes.test`. Use o domínio do Railway (Settings → Networking → Generate Domain), por exemplo `https://sistema-cotacoes-production.up.railway.app`.
-2. Defina `APP_URL` no Railway com esse domínio. Os links retornados pela API (`url`) usam essa variável; sem ela, a URL é deduzida da requisição.
+2. **HTTPS**: o sistema publica tudo em `https://`. Em produção, `http://` é redirecionado para `https://` com **301** e o site envia `Strict-Transport-Security` (HSTS). Defina `APP_URL` com a URL em `https://`. Use `FORCE_HTTPS=0` no Railway para desativar o redirecionamento. Local (`localhost`, `127.0.0.1`, `*.test`, `*.local`) não é afetado.
+3. Defina `APP_URL` no Railway com esse domínio. Os links retornados pela API (`url`) usam essa variável; sem ela, a URL é deduzida da requisição.
 3. No painel do **Sistema 2** (`/estoque.php`), preencha:
    - **Token secreto**: o mesmo que o FunilPro vai enviar em `X-FunilPro-Token`.
    - **Webhook de saída**: a URL de entrada do fluxo FunilPro (opcional).
