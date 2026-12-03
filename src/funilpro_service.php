@@ -9,7 +9,7 @@ require_once __DIR__ . '/cotacoes_repository.php';
  */
 function obterConfigFunilPro(PDO $pdo): array
 {
-    $stmt = $pdo->query("SELECT chave, valor FROM configuracoes WHERE chave IN ('funilpro_webhook_url', 'funilpro_api_token', 'loja_whatsapp')");
+    $stmt = $pdo->query("SELECT chave, valor FROM configuracoes WHERE chave IN ('funilpro_webhook_url', 'funilpro_api_token')");
     $mapa = [];
     foreach ($stmt->fetchAll() as $linha) {
         $mapa[(string) $linha['chave']] = (string) ($linha['valor'] ?? '');
@@ -18,11 +18,10 @@ function obterConfigFunilPro(PDO $pdo): array
     return [
         'webhook_url' => $mapa['funilpro_webhook_url'] ?? '',
         'api_token' => $mapa['funilpro_api_token'] ?? '',
-        'whatsapp_loja' => $mapa['loja_whatsapp'] ?? '',
     ];
 }
 
-function salvarConfigFunilPro(PDO $pdo, string $webhookUrl, string $apiToken, string $whatsappLoja = ''): void
+function salvarConfigFunilPro(PDO $pdo, string $webhookUrl, string $apiToken): void
 {
     $agora = date('Y-m-d H:i:s');
     $stmt = $pdo->prepare(
@@ -40,12 +39,6 @@ function salvarConfigFunilPro(PDO $pdo, string $webhookUrl, string $apiToken, st
     $stmt->execute([
         ':chave' => 'funilpro_api_token',
         ':valor' => trim($apiToken),
-        ':atualizado_em' => $agora,
-    ]);
-
-    $stmt->execute([
-        ':chave' => 'loja_whatsapp',
-        ':valor' => trim($whatsappLoja),
         ':atualizado_em' => $agora,
     ]);
 }

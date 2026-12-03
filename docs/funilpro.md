@@ -23,38 +23,6 @@ O Sistema de Cotações é o **backoffice**: a página/WhatsApp do FunilPro inic
    - **Webhook de saída**: a URL de entrada do fluxo FunilPro (opcional).
 4. A página do FunilPro deve ser servida em **HTTPS** se a API também for (o navegador bloqueia chamadas HTTP a partir de páginas HTTPS).
 
-## Formas de conectar o FunilPro
-
-Existem três caminhos. Use o que o seu plano/editor do FunilPro permitir — todos gravam no mesmo banco e disparam a mesma baixa de estoque na aprovação.
-
-| Caminho | Como funciona | Quando usar |
-| --- | --- | --- |
-| **A. Página pública `/solicitar.php`** | botão/redirecionamento do FunilPro abre a página; o cliente preenche e a cotação é criada no servidor | sempre funciona, não depende de blocos HTTP no FunilPro |
-| **B. Requisição HTTP a partir da página** | bloco "Enviar para WhatsApp"/HTML da página chama `POST /api/funilpro.php` | se a página aceitar JavaScript próprio |
-| **C. Requisição HTTP no fluxo do WhatsApp** | nó de requisição/webhook do fluxo chama a API | se o editor de fluxo tiver ação HTTP (ou via n8n/Make) |
-
-### Caminho A — página pública de solicitação (recomendada para começar)
-
-Página pronta, hospedada no próprio sistema, sem expor token no navegador:
-
-```
-https://SEU-DOMINIO.up.railway.app/solicitar.php
-```
-
-No FunilPro, use um **botão** ou **redirecionamento** para essa URL. O cliente informa nome, WhatsApp, veículo e peça; a cotação nasce em `cotando` e o cliente já vê código, valor estimado e link de acompanhamento.
-
-Ao criar, a página mostra o botão **“Avisar a loja no WhatsApp”**. Preencha o **WhatsApp da loja** no painel do Sistema 2 (só dígitos com DDD, ex.: `11991234567`) para o botão abrir a conversa com o número certo e a mensagem já pronta com o código e o link da cotação. Sem esse campo, o botão abre o seletor de contatos do WhatsApp.
-
-Aceita pré-preenchimento por query string (útil para o fluxo do WhatsApp mandar o link já com os dados):
-
-```
-/solicitar.php?nome=Maria&whatsapp=11991234567&marca=Honda&modelo=Civic&ano=2020&peca=OL-020&quantidade=4
-```
-
-O link também aparece no painel do Sistema 2, na seção **Sincronização FunilPro**.
-
-> **Use em aba nova, não em iframe.** A página usa sessão/CSRF para proteger o formulário; dentro de um iframe de outro domínio o navegador pode bloquear o cookie e o envio falha com “Sessão expirada”. No FunilPro, escolha abrir o botão em nova aba (ou redirecionar a página inteira).
-
 ## Passo 1 — a página cria a cotação
 
 No bloco de envio do formulário da página (ou ação "requisição HTTP" do FunilPro, se existir), envie `POST` JSON:

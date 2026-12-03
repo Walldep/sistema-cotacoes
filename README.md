@@ -11,7 +11,6 @@ Sistema web funcional em PHP 8+ para listagem, filtragem, busca e alteração de
 - `public/index.php` — Tela de lista de cotações com filtro por status e busca por nome do cliente.
 - `public/cotacao.php` — Tela de detalhe da cotação com dados do cliente, veículo, itens e alteração de status.
 - `public/estoque.php` — Sistema 2: estoque, movimentações, alertas e configuração da integração.
-- `public/solicitar.php` — Página pública de solicitação de orçamento (link/botão do FunilPro).
 - `public/api/funilpro.php` — API de integração (criar, consultar e atualizar status das cotações).
 - `public/assets/style.css` — Estilos da interface.
 
@@ -50,12 +49,3 @@ O arquivo `database/cotacoes.sqlite` local **não** entra na imagem nem no Git (
 ## Integração FunilPro (página + WhatsApp)
 
 Guia passo a passo em [`docs/funilpro.md`](docs/funilpro.md): criação da cotação a partir da página, aprovação pelo WhatsApp com baixa automática de estoque, webhook de saída e tratamento de erros. A API fica em `/api/funilpro.php` e o painel de configuração em `/estoque.php`.
-
-### Página pública de solicitação
-
-Se o editor do FunilPro não tiver ação de requisição HTTP, use a página pronta `public/solicitar.php`:
-
-- Produção: `https://SEU-DOMINIO.up.railway.app/solicitar.php`
-- Local: `http://sistema-cotacoes.test/solicitar.php`
-
-No FunilPro, basta um botão ou redirecionamento para essa URL. Ela aceita pré-preenchimento (`?nome=...&whatsapp=...&peca=OL-020&quantidade=2`) e cria a cotação no servidor, sem expor o token no navegador.
