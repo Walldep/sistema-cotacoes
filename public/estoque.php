@@ -60,6 +60,7 @@ $logsIntegracao = listarLogsIntegracao($pdo, 12);
 
 // Usa APP_URL quando definida e respeita o proxy HTTPS do Railway.
 $endpointFunilPro = obterUrlBasePublica() . '/api/funilpro.php';
+$urlSolicitacao = obterUrlBasePublica() . '/solicitar.php';
 
 $flash = consumirFlash();
 $tokenCsrf = csrfToken();
@@ -290,6 +291,12 @@ $tokenCsrf = csrfToken();
             <div class="obs-box" style="margin-bottom: 16px;">
                 <strong>Endpoint de Integração (GET / POST JSON):</strong><br>
                 <code><?= e($endpointFunilPro) ?></code>
+            </div>
+
+            <div class="obs-box" style="margin-bottom: 16px;">
+                <strong>Página pública de solicitação (para link/botão no FunilPro):</strong><br>
+                <code><?= e($urlSolicitacao) ?></code><br>
+                <span class="text-muted">Aceita pré-preenchimento: <code>solicitar.php?nome=...&amp;whatsapp=...&amp;peca=...&amp;quantidade=1</code></span>
             </div>
 
             <form method="post" action="estoque.php" class="filter-form">

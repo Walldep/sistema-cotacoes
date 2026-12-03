@@ -67,6 +67,7 @@ function urlDetalhe(int $id, string $status, string $busca): string
                         <span class="nav-alert-pill"><?= count($alertasMinimo) ?></span>
                     <?php endif; ?>
                 </a>
+                <a href="solicitar.php" class="nav-link">Solicitar orçamento</a>
             </nav>
         </div>
     </header>

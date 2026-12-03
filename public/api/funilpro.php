@@ -168,184 +168,13 @@ try {
         }
 
         // Criação de cotação vinda da página ou fluxo WhatsApp do FunilPro
-        $clienteDados = is_array($dados['cliente'] ?? null) ? $dados['cliente'] : [];
-        $veiculoDados = is_array($dados['veiculo'] ?? null) ? $dados['veiculo'] : [];
-
-        $nomeCliente = trim((string) ($clienteDados['nome'] ?? $dados['nome'] ?? $dados['cliente_nome'] ?? ''));
-        $telefoneCliente = trim((string) ($clienteDados['telefone'] ?? $dados['whatsapp'] ?? $dados['telefone'] ?? ''));
-        $emailCliente = trim((string) ($clienteDados['email'] ?? $dados['email'] ?? ''));
-        $cpfCnpj = trim((string) ($clienteDados['cpf_cnpj'] ?? $dados['cpf_cnpj'] ?? ''));
-
-        if ($nomeCliente === '') {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'erro' => 'Nome do cliente é obrigatório.'], JSON_UNESCAPED_UNICODE);
-            exit;
-        }
-
-        $marca = trim((string) ($veiculoDados['marca'] ?? $dados['veiculo_marca'] ?? $dados['marca'] ?? 'Não informado'));
-        $modelo = trim((string) ($veiculoDados['modelo'] ?? $dados['veiculo_modelo'] ?? $dados['modelo'] ?? 'Veículo do cliente'));
-        $ano = (int) ($veiculoDados['ano'] ?? $dados['veiculo_ano'] ?? $dados['ano'] ?? 0);
-        $placa = trim((string) ($veiculoDados['placa'] ?? $dados['veiculo_placa'] ?? $dados['placa'] ?? ''));
-        $chassi = trim((string) ($veiculoDados['chassi'] ?? $dados['veiculo_chassi'] ?? ''));
-        $observacoes = trim((string) ($dados['observacoes'] ?? 'Cotação recebida via FunilPro (WhatsApp / Página).'));
-
-        $statusInicial = normalizarStatusExterno((string) ($dados['status'] ?? 'cotando'));
-        if (!statusValido($statusInicial)) {
-            $statusInicial = 'cotando';
-        }
-
-        $itensEntrada = $dados['itens'] ?? [];
-        if (is_string($itensEntrada)) {
-            $decodificado = json_decode($itensEntrada, true);
-            $itensEntrada = is_array($decodificado) ? $decodificado : [];
-        }
-        if (!is_array($itensEntrada) || $itensEntrada === []) {
-            $codigoPecaUnica = trim((string) ($dados['codigo_peca'] ?? ''));
-            $descUnica = trim((string) ($dados['descricao'] ?? $dados['peca'] ?? 'Solicitação de orçamento via WhatsApp'));
-            $itensEntrada = [[
-                'codigo_peca' => $codigoPecaUnica,
-                'descricao' => $descUnica,
-                'quantidade' => max(1, (int) ($dados['quantidade'] ?? 1)),
-                'valor_unitario' => (float) ($dados['valor_unitario'] ?? 0),
-            ]];
-        }
-
-        $agora = date('Y-m-d H:i:s');
-        $pdo->beginTransaction();
-
-        try {
-            $clienteId = 0;
-            if ($telefoneCliente !== '') {
-                $digitos = preg_replace('/\D+/', '', $telefoneCliente);
-                if ($digitos !== '') {
-                    $stmtCli = $pdo->prepare(
-                        "SELECT id FROM clientes
-                         WHERE REPLACE(REPLACE(REPLACE(REPLACE(telefone, '(', ''), ')', ''), '-', ''), ' ', '') = :tel
-                         LIMIT 1"
-                    );
-                    $stmtCli->execute([':tel' => $digitos]);
-                    $clienteId = (int) ($stmtCli->fetchColumn() ?: 0);
-                }
-            }
-
-            if ($clienteId === 0) {
-                $stmtInsCli = $pdo->prepare(
-                    'INSERT INTO clientes (nome, telefone, email, cpf_cnpj, criado_em)
-                     VALUES (:nome, :telefone, :email, :cpf_cnpj, :criado_em)'
-                );
-                $stmtInsCli->execute([
-                    ':nome' => $nomeCliente,
-                    ':telefone' => $telefoneCliente !== '' ? $telefoneCliente : null,
-                    ':email' => $emailCliente !== '' ? $emailCliente : null,
-                    ':cpf_cnpj' => $cpfCnpj !== '' ? $cpfCnpj : null,
-                    ':criado_em' => $agora,
-                ]);
-                $clienteId = (int) $pdo->lastInsertId();
-            }
-
-            $stmtInsVei = $pdo->prepare(
-                'INSERT INTO veiculos (cliente_id, placa, marca, modelo, ano, chassi, criado_em)
-                 VALUES (:cliente_id, :placa, :marca, :modelo, :ano, :chassi, :criado_em)'
-            );
-            $stmtInsVei->execute([
-                ':cliente_id' => $clienteId,
-                ':placa' => $placa !== '' ? $placa : null,
-                ':marca' => $marca !== '' ? $marca : 'Não informado',
-                ':modelo' => $modelo !== '' ? $modelo : 'Veículo do cliente',
-                ':ano' => $ano > 0 ? $ano : null,
-                ':chassi' => $chassi !== '' ? $chassi : null,
-                ':criado_em' => $agora,
-            ]);
-            $veiculoId = (int) $pdo->lastInsertId();
-
-            $proximoSeq = ((int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM cotacoes')->fetchColumn()) + 1;
-            $codigoCotacao = sprintf('COT-%s-%04d', date('Y'), $proximoSeq);
-
-            $stmtProd = $pdo->prepare('SELECT descricao, preco_unitario FROM produtos WHERE codigo_peca = :codigo LIMIT 1');
-            $itensPreparados = [];
-            $valorTotal = 0.0;
-
-            foreach ($itensEntrada as $item) {
-                $codigoPeca = trim((string) ($item['codigo_peca'] ?? ''));
-                $descricao = trim((string) ($item['descricao'] ?? ''));
-                $quantidade = max(1, (int) ($item['quantidade'] ?? 1));
-                $valorUnitario = (float) ($item['valor_unitario'] ?? 0);
-
-                if ($codigoPeca !== '') {
-                    $stmtProd->execute([':codigo' => $codigoPeca]);
-                    $prod = $stmtProd->fetch();
-                    if ($prod !== false) {
-                        if ($descricao === '') {
-                            $descricao = (string) $prod['descricao'];
-                        }
-                        if ($valorUnitario <= 0) {
-                            $valorUnitario = (float) $prod['preco_unitario'];
-                        }
-                    }
-                }
-
-                if ($descricao === '') {
-                    $descricao = 'Peça solicitada via FunilPro';
-                }
-
-                $subtotal = round($quantidade * max(0, $valorUnitario), 2);
-                $valorTotal += $subtotal;
-
-                $itensPreparados[] = [
-                    'codigo_peca' => $codigoPeca !== '' ? $codigoPeca : null,
-                    'descricao' => $descricao,
-                    'quantidade' => $quantidade,
-                    'valor_unitario' => round(max(0, $valorUnitario), 2),
-                    'subtotal' => $subtotal,
-                ];
-            }
-
-            $stmtInsCot = $pdo->prepare(
-                "INSERT INTO cotacoes (codigo, cliente_id, veiculo_id, status, observacoes, valor_total, criado_em, atualizado_em)
-                 VALUES (:codigo, :cliente_id, :veiculo_id, 'cotando', :observacoes, :valor_total, :criado_em, :atualizado_em)"
-            );
-            $stmtInsCot->execute([
-                ':codigo' => $codigoCotacao,
-                ':cliente_id' => $clienteId,
-                ':veiculo_id' => $veiculoId,
-                ':observacoes' => $observacoes,
-                ':valor_total' => round($valorTotal, 2),
-                ':criado_em' => $agora,
-                ':atualizado_em' => $agora,
-            ]);
-            $cotacaoId = (int) $pdo->lastInsertId();
-
-            $stmtInsItem = $pdo->prepare(
-                'INSERT INTO itens_cotacao (cotacao_id, codigo_peca, descricao, quantidade, valor_unitario, subtotal)
-                 VALUES (:cotacao_id, :codigo_peca, :descricao, :quantidade, :valor_unitario, :subtotal)'
-            );
-            foreach ($itensPreparados as $item) {
-                $stmtInsItem->execute([
-                    ':cotacao_id' => $cotacaoId,
-                    ':codigo_peca' => $item['codigo_peca'],
-                    ':descricao' => $item['descricao'],
-                    ':quantidade' => $item['quantidade'],
-                    ':valor_unitario' => $item['valor_unitario'],
-                    ':subtotal' => $item['subtotal'],
-                ]);
-            }
-
-            $pdo->commit();
-        } catch (Throwable $erro) {
-            $pdo->rollBack();
-            throw $erro;
-        }
-
-        $resultadoStatus = null;
-        if ($statusInicial !== 'cotando') {
-            $resultadoStatus = alterarStatusCotacaoComIntegracao($pdo, $cotacaoId, $statusInicial);
-        }
+        $resultadoCriacao = criarCotacaoDeIntegracao($pdo, $dados);
 
         registrarLogIntegracao(
             $pdo,
             'entrada_funilpro',
             'nova_cotacao',
-            $codigoCotacao,
+            $resultadoCriacao['codigo'],
             $dados,
             201,
             'Cotação criada com sucesso'
@@ -354,19 +183,22 @@ try {
         http_response_code(201);
         echo json_encode([
             'ok' => true,
-            'cotacao_id' => $cotacaoId,
-            'codigo' => $codigoCotacao,
-            'status' => $statusInicial,
-            'status_label' => labelStatus($statusInicial),
-            'valor_total' => round($valorTotal, 2),
-            'alertas_estoque_baixo' => $resultadoStatus['alertas_estoque_baixo'] ?? [],
-            'url' => obterUrlBasePublica() . '/cotacao.php?id=' . $cotacaoId,
+            'cotacao_id' => $resultadoCriacao['cotacao_id'],
+            'codigo' => $resultadoCriacao['codigo'],
+            'status' => $resultadoCriacao['status'],
+            'status_label' => $resultadoCriacao['status_label'],
+            'valor_total' => $resultadoCriacao['valor_total'],
+            'alertas_estoque_baixo' => $resultadoCriacao['alertas_estoque_baixo'],
+            'url' => $resultadoCriacao['url'],
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     http_response_code(405);
     echo json_encode(['ok' => false, 'erro' => 'Método HTTP não suportado.'], JSON_UNESCAPED_UNICODE);
+} catch (InvalidArgumentException $erro) {
+    http_response_code(422);
+    echo json_encode(['ok' => false, 'erro' => $erro->getMessage()], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $erro) {
     http_response_code(500);
     echo json_encode(['ok' => false, 'erro' => $erro->getMessage()], JSON_UNESCAPED_UNICODE);

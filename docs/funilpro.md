@@ -23,6 +23,34 @@ O Sistema de Cotações é o **backoffice**: a página/WhatsApp do FunilPro inic
    - **Webhook de saída**: a URL de entrada do fluxo FunilPro (opcional).
 4. A página do FunilPro deve ser servida em **HTTPS** se a API também for (o navegador bloqueia chamadas HTTP a partir de páginas HTTPS).
 
+## Formas de conectar o FunilPro
+
+Existem três caminhos. Use o que o seu plano/editor do FunilPro permitir — todos gravam no mesmo banco e disparam a mesma baixa de estoque na aprovação.
+
+| Caminho | Como funciona | Quando usar |
+| --- | --- | --- |
+| **A. Página pública `/solicitar.php`** | botão/redirecionamento do FunilPro abre a página; o cliente preenche e a cotação é criada no servidor | sempre funciona, não depende de blocos HTTP no FunilPro |
+| **B. Requisição HTTP a partir da página** | bloco "Enviar para WhatsApp"/HTML da página chama `POST /api/funilpro.php` | se a página aceitar JavaScript próprio |
+| **C. Requisição HTTP no fluxo do WhatsApp** | nó de requisição/webhook do fluxo chama a API | se o editor de fluxo tiver ação HTTP (ou via n8n/Make) |
+
+### Caminho A — página pública de solicitação (recomendada para começar)
+
+Página pronta, hospedada no próprio sistema, sem expor token no navegador:
+
+```
+https://SEU-DOMINIO.up.railway.app/solicitar.php
+```
+
+No FunilPro, use um **botão** ou **redirecionamento** para essa URL. O cliente informa nome, WhatsApp, veículo e peça; a cotação nasce em `cotando` e o cliente já vê código, valor estimado e link de acompanhamento.
+
+Aceita pré-preenchimento por query string (útil para o fluxo do WhatsApp mandar o link já com os dados):
+
+```
+/solicitar.php?nome=Maria&whatsapp=11991234567&marca=Honda&modelo=Civic&ano=2020&peca=OL-020&quantidade=4
+```
+
+O link também aparece no painel do Sistema 2, na seção **Sincronização FunilPro**.
+
 ## Passo 1 — a página cria a cotação
 
 No bloco de envio do formulário da página (ou ação "requisição HTTP" do FunilPro, se existir), envie `POST` JSON:
@@ -135,6 +163,20 @@ Resposta:
 Sugestão de mensagens no fluxo:
 - aprovação com sucesso → "Pedido aprovado! Separação iniciada." + link `url`;
 - se `alertas_estoque_baixo` não estiver vazio → avisar o time interno com os códigos em falta.
+
+## Sequência sugerida no fluxo do WhatsApp
+
+1. **Boas-vindas** → pedir nome, veículo (marca/modelo/ano/placa) e peça/quantidade.
+2. **`GET /api/funilpro.php?telefone=...`** → se já existir cotação em aberto, reaproveitar; senão:
+3. **`POST /api/funilpro.php`** (JSON do Passo 1) → guardar `codigo` e `url` na resposta.
+4. **`POST /api/funilpro.php`** com `{ "codigo": "...", "status": "aguardando_cliente" }` + enviar a mensagem com o link `url`.
+5. **Cliente responde "sim/aprovo"** → **`POST`** com `{ "codigo": "...", "status": "aprovado" }` → estoque baixa e o sistema devolve `itens_baixados` e `alertas_estoque_baixo`.
+6. **Notificar o time** se houver alerta de estoque mínimo.
+
+Se o editor do fluxo não tiver um bloco de requisição HTTP, use uma ponte:
+
+- **n8n / Make / Zapier**: webhook do FunilPro → nó HTTP Request → nossa API (guarde o token no nó).
+- **WhatsApp Cloud API**: em vez do FunilPro, aponte o webhook da Meta para um endpoint nosso (`/api/whatsapp.php`, a implementar) que conversa com o cliente e chama a API internamente.
 
 ## Passo 3 — webhook de saída (Sistema → FunilPro)
 
