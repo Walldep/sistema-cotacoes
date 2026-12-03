@@ -1,0 +1,12 @@
+# Banco SQLite local (o schema.sql é versionado)
+database/*.sqlite
+database/*.sqlite3
+database/*.sqlite-*
+
+# Configurações locais
+.env
+.env.*
+!/.env.example
+
+# Logs
+*.log

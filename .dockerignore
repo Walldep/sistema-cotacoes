@@ -1,0 +1,13 @@
+.git
+.gitignore
+.dockerignore
+Dockerfile
+README.md
+.env
+.env.*
+**/*.log
+
+# Nunca copie o banco local para a imagem; o schema.sql continua sendo copiado.
+database/*.sqlite
+database/*.sqlite3
+database/*.sqlite-*
